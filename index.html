@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EntOps Program Dashboard — FanDuel</title>
+  <style>
+    :root {
+      --fd-blue:#1a2b6b; --fd-green:#1bc47d; --fd-gold:#f5a623; --fd-light:#f4f6fb;
+      --green:#1bc47d; --yellow:#f5a623; --red:#e5383b;
+      --blue:#3a7bd5; --gray:#6c757d;
+      --border:#dde3f0; --text:#1c2340; --subtext:#5a6282;
+      --shadow:0 2px 12px rgba(26,43,107,.09);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--fd-light);color:var(--text);font-size:14px;line-height:1.5;}
+
+    @media(max-width:640px){
+      .header{flex-direction:column;gap:10px;padding:14px 16px;}
+      .summary-bar{padding:10px 16px;gap:16px;}
+      .content{padding:14px 16px;}
+      .card-header{flex-direction:column;gap:10px;}
+      .card-meta{flex-wrap:wrap;}
+      .overview-grid{grid-template-columns:1fr;}
+      .grid-3,.grid-2{grid-template-columns:1fr;}
+      .update-sections{grid-template-columns:1fr;}
+      .summary-bar-sep{display:none;}
+    }
+    @media(max-width:900px){.grid-3{grid-template-columns:1fr 1fr;}}
+
+    /* HEADER */
+    .header{background:var(--fd-blue);color:#fff;padding:16px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+    .header-sub{font-size:11px;opacity:.7;margin-top:2px;}
+    .header-right{text-align:right;font-size:11px;opacity:.8;}
+    .header-right strong{font-size:13px;color:var(--fd-gold);display:block;}
+    .updated-badge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);padding:5px 12px;border-radius:6px;font-size:11px;color:#fff;opacity:.9;}
+
+    /* SUMMARY BAR */
+    .summary-bar{background:#fff;border-bottom:1px solid var(--border);padding:12px 28px;display:flex;gap:28px;flex-wrap:wrap;align-items:center;}
+    .stat{display:flex;flex-direction:column;}
+    .stat-val{font-size:22px;font-weight:700;color:var(--fd-blue);}
+    .stat-lbl{font-size:10px;color:var(--subtext);text-transform:uppercase;letter-spacing:.5px;}
+    .summary-bar-sep{width:1px;background:var(--border);align-self:stretch;}
+
+    /* TABS */
+    .tabs{background:#fff;border-bottom:2px solid var(--border);padding:0 28px;display:flex;gap:2px;overflow-x:auto;}
+    .tab{padding:11px 16px;cursor:pointer;font-size:12px;font-weight:500;color:var(--subtext);border-bottom:3px solid transparent;white-space:nowrap;transition:all .15s;}
+    .tab:hover{color:var(--fd-blue);}
+    .tab.active{color:var(--fd-blue);border-bottom-color:var(--fd-green);font-weight:700;}
+
+    /* CONTENT */
+    .content{padding:24px 28px;max-width:1400px;margin:0 auto;}
+    .panel{display:none;}
+    .panel.active{display:block;}
+
+    /* CARDS */
+    .project-card{background:#fff;border:1px solid var(--border);border-radius:10px;margin-bottom:18px;overflow:hidden;box-shadow:var(--shadow);}
+    .card-header{padding:14px 18px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+    .card-title{display:flex;align-items:center;gap:10px;flex:1;}
+    .card-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+    .card-name{font-size:14px;font-weight:700;color:var(--fd-blue);}
+    .card-sub{font-size:11px;color:var(--subtext);margin-top:2px;}
+    .card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+    .card-body{border-top:1px solid var(--border);padding:18px;}
+
+    /* BADGES */
+    .badge{padding:2px 9px;border-radius:20px;font-size:10px;font-weight:600;white-space:nowrap;}
+    .badge-green{background:#e0faf0;color:#0e7a4f;}
+    .badge-yellow{background:#fff8e6;color:#9a6700;}
+    .badge-red{background:#fdecea;color:#b71c1c;}
+    .badge-blue{background:#e8f0fe;color:#1a56a0;}
+    .badge-gray{background:#f0f0f0;color:#555;}
+    .badge-gold{background:#fff3cd;color:#856404;}
+
+    /* GRID */
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+    .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+    @media(max-width:900px){.grid-3,.grid-2{grid-template-columns:1fr;}}
+
+    /* PROGRAM STATUS */
+    .update-sections{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:4px;}
+    @media(max-width:900px){.update-sections{grid-template-columns:1fr;}}
+    .update-section{background:#f8f9fc;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+    .update-section-header{padding:8px 12px;border-bottom:1px solid var(--border);}
+    .update-section-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;}
+    .update-section-body{padding:10px 12px;min-height:80px;font-size:12px;color:var(--text);line-height:1.6;}
+    .update-section-body ul{list-style:none;padding:0;}
+    .update-section-body ul li{padding:3px 0;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:6px;}
+    .update-section-body ul li:last-child{border-bottom:none;}
+    .update-section-body ul li::before{flex-shrink:0;margin-top:2px;}
+    .us-progress .update-section-header{background:#e6f9ef;}
+    .us-progress .update-section-title{color:#1a7a3f;}
+    .us-progress ul li::before{content:'✅';}
+    .us-nextsteps .update-section-header{background:#e8f0fe;}
+    .us-nextsteps .update-section-title{color:#1a56a0;}
+    .us-nextsteps ul li::before{content:'→';}
+    .us-risks .update-section-header{background:#fff8e6;}
+    .us-risks .update-section-title{color:#9a6700;}
+    .us-risks ul li::before{content:'⚠';}
+    .update-meta{font-size:10px;color:var(--subtext);margin-bottom:10px;}
+
+    /* INFO BOXES */
+    .section-box{background:#f8f9fc;border:1px solid var(--border);border-radius:8px;padding:12px 14px;}
+    .section-box h4{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--subtext);margin-bottom:8px;}
+    .section-box ul{list-style:none;padding:0;}
+    .section-box ul li{font-size:12px;color:var(--text);padding:3px 0;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:5px;}
+    .section-box ul li:last-child{border-bottom:none;}
+    .section-box ul li::before{content:'›';color:var(--fd-blue);font-weight:bold;flex-shrink:0;}
+    a{color:var(--fd-blue);text-decoration:none;}
+    a:hover{text-decoration:underline;}
+    .divider{height:1px;background:var(--border);margin:14px 0;}
+    .section-heading{font-size:12px;font-weight:700;color:var(--fd-blue);margin-bottom:8px;}
+
+    /* OVERVIEW CARDS */
+    .overview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:22px;}
+    .overview-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:16px;cursor:pointer;transition:box-shadow .15s;box-shadow:var(--shadow);}
+    .overview-card:hover{box-shadow:0 4px 18px rgba(26,43,107,.14);}
+    .ov-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+    .ov-icon{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:19px;}
+    .ov-name{font-size:13px;font-weight:700;color:var(--fd-blue);margin-bottom:2px;}
+    .ov-jira{font-size:10px;color:var(--subtext);}
+    .ov-targets{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+    .ov-live-sections{display:flex;flex-direction:column;gap:4px;margin-top:6px;}
+    .ov-live-section{border-radius:5px;overflow:hidden;border:1px solid var(--border);}
+    .ov-live-section-hdr{padding:3px 8px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+    .ov-live-section-body{padding:5px 8px;font-size:11px;line-height:1.5;color:var(--text);}
+    .ovls-progress .ov-live-section-hdr{background:#e6f9ef;color:#1a7a3f;}
+    .ovls-nextsteps .ov-live-section-hdr{background:#e8f0fe;color:#1a56a0;}
+    .ovls-risks .ov-live-section-hdr{background:#fff8e6;color:#9a6700;}
+
+    /* ROADMAP */
+    .roadmap-container{overflow-x:auto;margin-bottom:4px;}
+    .roadmap-table{width:100%;border-collapse:collapse;font-size:12px;min-width:560px;}
+    .roadmap-table th{text-align:left;padding:6px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--subtext);background:#f0f2f8;border-bottom:1px solid var(--border);white-space:nowrap;}
+    .roadmap-table td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+    .roadmap-table tr:last-child td{border-bottom:none;}
+    .roadmap-table tr:hover td{background:#fafbff;}
+    .roadmap-key a{font-family:monospace;font-size:11px;color:var(--fd-blue);font-weight:600;white-space:nowrap;}
+    .roadmap-summary{color:var(--text);max-width:320px;}
+    .roadmap-type{display:inline-block;font-size:9px;padding:1px 6px;border-radius:10px;background:#f0f2f8;color:var(--subtext);font-weight:600;white-space:nowrap;}
+    .roadmap-assignee{font-size:11px;color:var(--subtext);white-space:nowrap;}
+    .roadmap-due{font-size:11px;white-space:nowrap;}
+    .roadmap-due.overdue{color:var(--red);font-weight:600;}
+    .roadmap-due.soon{color:var(--yellow);font-weight:600;}
+    .sc-done{background:#e0faf0;color:#0e7a4f;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;white-space:nowrap;}
+    .sc-inprog{background:#e8f0fe;color:#1a56a0;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;white-space:nowrap;}
+    .sc-todo{background:#f0f0f0;color:#555;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;white-space:nowrap;}
+
+    /* SLACK */
+    .slack-activity{background:#f8f9fc;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+    .slack-msg{display:flex;align-items:flex-start;gap:8px;padding:7px 12px;border-bottom:1px solid var(--border);font-size:11px;}
+    .slack-msg:last-child{border-bottom:none;}
+    .slack-msg-date{font-size:10px;color:var(--subtext);white-space:nowrap;padding-top:1px;min-width:38px;}
+    .slack-msg-text{flex:1;color:var(--text);line-height:1.5;}
+    .slack-msg.slack-risk{background:#fff8e6;}
+
+    /* MILESTONE TABLE */
+    .milestone-table{width:100%;border-collapse:collapse;font-size:12px;}
+    .milestone-table th{text-align:left;padding:7px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--subtext);background:#f0f2f8;border-bottom:1px solid var(--border);}
+    .milestone-table td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top;}
+    .milestone-table tr:last-child td{border-bottom:none;}
+    .milestone-table tr:hover td{background:#fafbff;}
+
+    /* CALLOUTS */
+    .warning-callout{background:#fff8e6;border-left:4px solid var(--yellow);border-radius:0 8px 8px 0;padding:12px 14px;font-size:12px;margin-bottom:12px;}
+    .warning-callout strong{display:block;margin-bottom:5px;color:#9a6700;}
+    .no-data-msg{color:var(--subtext);font-style:italic;font-size:12px;text-align:center;padding:14px 0;}
+
+    /* FOOTER */
+    .footer{text-align:center;padding:16px;font-size:10px;color:var(--subtext);border-top:1px solid var(--border);margin-top:32px;}
+
+    @media(max-width:640px){
+      #desktop-tabs{display:none !important;}
+      #mobile-tabs{display:block !important;}
+    }
+
+    /* REFRESH BUTTON + TOAST */
+    .refresh-btn{background:var(--fd-green);color:#fff;border:none;padding:7px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .15s;white-space:nowrap;}
+    .refresh-btn:hover{background:#16a86a;}
+    .refresh-btn:disabled{opacity:.6;cursor:not-allowed;}
+    .refresh-spinner{width:12px;height:12px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;display:none;animation:spin .7s linear infinite;flex-shrink:0;}
+    .refresh-btn.loading .refresh-spinner{display:inline-block;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    .toast{position:fixed;bottom:24px;right:24px;padding:11px 18px;border-radius:8px;font-size:13px;font-weight:600;z-index:9999;display:none;box-shadow:0 4px 18px rgba(0,0,0,.22);pointer-events:none;max-width:380px;}
+    .toast-ok{background:#1bc47d;color:#fff;}
+    .toast-err{background:#e5383b;color:#fff;}
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div style="display:flex;align-items:center;gap:14px;">
+    <svg width="38" height="38" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+      <rect width="38" height="38" rx="8" fill="#1bc47d"/>
+      <text x="19" y="26" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="20" fill="white">FD</text>
+    </svg>
+    <div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:12px;font-weight:700;letter-spacing:2px;color:var(--fd-green);text-transform:uppercase;">FanDuel</span>
+        <span style="color:rgba(255,255,255,.3);font-size:12px;">|</span>
+        <span style="font-size:16px;font-weight:700;">EntOps Program Dashboard</span>
+      </div>
+      <div class="header-sub">Enterprise Technology Operations · Program Management Office</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <div class="updated-badge">🕐 Last updated: <strong id="last-updated-display" style="font-weight:700;"></strong></div>
+    <button class="refresh-btn" id="refresh-btn" onclick="doRefresh()">
+      <span class="refresh-spinner"></span>
+      <span id="refresh-label">⟳ Refresh</span>
+    </button>
+    <div class="header-right">
+      <strong id="today-date"></strong>
+      TPM: Kishor Gyawali · Sponsor: Ryan Dixon
+    </div>
+  </div>
+</div>
+
+<!-- SUMMARY BAR -->
+<div class="summary-bar">
+  <div class="stat"><span class="stat-val">5</span><span class="stat-lbl">Active Programs</span></div>
+  <div class="summary-bar-sep"></div>
+  <div class="stat"><span class="stat-val" style="color:var(--green)">4</span><span class="stat-lbl">In Progress</span></div>
+  <div class="summary-bar-sep"></div>
+  <div class="stat"><span class="stat-val" style="color:var(--yellow)">1</span><span class="stat-lbl">Partial Pause</span></div>
+  <div class="summary-bar-sep"></div>
+  <div class="stat"><span class="stat-val" style="color:var(--gray)">1</span><span class="stat-lbl">No Charter</span></div>
+  <div class="summary-bar-sep"></div>
+  <div class="stat"><span class="stat-val">Q2 2026</span><span class="stat-lbl">Primary Target</span></div>
+</div>
+
+<!-- TABS -->
+<div class="tabs" id="desktop-tabs">
+  <div class="tab active"  onclick="showPanel('overview',this)">📊 Overview</div>
+  <div class="tab" onclick="showPanel('jarvis',this)">🤖 Jarvis 2.0</div>
+  <div class="tab" onclick="showPanel('au-migration',this)">🇦🇺 AU Identity &amp; Hardware</div>
+  <div class="tab" onclick="showPanel('onboarding',this)">🚀 Tech Onboarding</div>
+  <div class="tab" onclick="showPanel('sd-uplift',this)">📋 SD Jira Uplift</div>
+  <div class="tab" onclick="showPanel('test-accounts',this)">🧪 Test Accounts</div>
+</div>
+<div style="display:none;" id="mobile-tabs">
+  <select onchange="showPanelMobile(this.value)" style="width:100%;padding:10px 14px;font-size:14px;border:none;border-bottom:2px solid var(--fd-green);background:#fff;color:var(--fd-blue);font-weight:600;outline:none;">
+    <option value="overview">📊 Overview</option>
+    <option value="jarvis">🤖 Jarvis 2.0</option>
+    <option value="au-migration">🇦🇺 AU Identity &amp; Hardware</option>
+    <option value="onboarding">🚀 Tech Onboarding</option>
+    <option value="sd-uplift">📋 SD Jira Uplift</option>
+    <option value="test-accounts">🧪 Test Accounts</option>
+  </select>
+</div>
+
+<div class="content">
+
+<!-- ─── OVERVIEW ─── -->
+<div id="panel-overview" class="panel active">
+  <div class="overview-grid" id="overview-grid"><!-- rendered by JS --></div>
+  <div class="project-card">
+    <div class="card-header">
+      <div class="card-title">
+        <div class="card-icon" style="background:#f0f4ff">🗓</div>
+        <div><div class="card-name">Cross-Program Milestone View — Q1/Q2 2026</div><div class="card-sub">High-level delivery timeline across all active programs</div></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <table class="milestone-table">
+        <thead><tr><th>Program</th><th>Milestone</th><th>Quarter</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Jarvis 2.0</td><td>MVP Launch (employee lookup, ticket creation, Slack DMs)</td><td>Q4 25/Q1 26</td><td><span class="badge badge-green">✓ Done</span></td></tr>
+          <tr><td>Jarvis 2.0</td><td>Proforma fallback solution</td><td>Q1 2026</td><td><span class="badge badge-green">✓ Done</span></td></tr>
+          <tr><td>Jarvis 2.0</td><td>Bug fixes + Workato recipe</td><td>Q1 2026</td><td><span class="badge badge-yellow">In Progress</span></td></tr>
+          <tr><td>Jarvis 2.0</td><td>Company-wide announcement of MVP</td><td>Q2 2026</td><td><span class="badge badge-gray">Planned</span></td></tr>
+          <tr><td>Jarvis 2.0</td><td>Workspace integrations (Outlook, Desk Booker, Egencia)</td><td>Q2 2026</td><td><span class="badge badge-gray">Planned</span></td></tr>
+          <tr><td>AU Migration</td><td>Identity sync validation + import fix</td><td>Q1 2026</td><td><span class="badge badge-yellow">In Progress</span></td></tr>
+          <tr><td>AU Migration</td><td>Network SSID pilot (wk of Mar 23)</td><td>Q1 2026</td><td><span class="badge badge-yellow">Pending Approval</span></td></tr>
+          <tr><td>AU Migration</td><td>Phase 1 Rollout (Okta HUB blocker)</td><td>Q2 2026</td><td><span class="badge badge-red">⚠ Paused</span></td></tr>
+          <tr><td>AU Migration</td><td>AU local support hire</td><td>Q2 2026</td><td><span class="badge badge-gray">~30 days out</span></td></tr>
+          <tr><td>Tech Onboarding</td><td>Charter sign-off</td><td>Q1 2026</td><td><span class="badge badge-yellow">In Review</span></td></tr>
+          <tr><td>Tech Onboarding</td><td>SHI drop-ship POC evaluation</td><td>Q1–Q2 2026</td><td><span class="badge badge-yellow">In Progress</span></td></tr>
+          <tr><td>Tech Onboarding</td><td>Hardware automation (SETSM-1943)</td><td>Q2 2026</td><td><span class="badge badge-yellow">In Progress</span></td></tr>
+          <tr><td>SD Jira Uplift</td><td>Custom fields + queue automation</td><td>Q3–Q4 2025</td><td><span class="badge badge-green">✓ Done</span></td></tr>
+          <tr><td>SD Jira Uplift</td><td>Requirements — FixIt, Reset PW, Reset MFA, New DL</td><td>Q1 2026</td><td><span class="badge badge-green">✓ Done</span></td></tr>
+          <tr><td>SD Jira Uplift</td><td>Engineering stories (SETSM-1691, 1695, 1746, 1802)</td><td>Q1–Q2 2026</td><td><span class="badge badge-yellow">In Progress</span></td></tr>
+          <tr><td>SD Jira Uplift</td><td>Service portal + HRIS-ITSM integration</td><td>Q2 2026</td><td><span class="badge badge-gray">Planned</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ─── JARVIS 2.0 ─── -->
+<div id="panel-jarvis" class="panel">
+  <div class="project-card">
+    <div class="card-header">
+      <div class="card-title"><div class="card-icon" style="background:#e8f0fe">🤖</div>
+        <div><div class="card-name">Service Desk Agentic AI — Jarvis 2.0</div>
+        <div class="card-sub">INITSET-1210 · SDAA Board · #ext-aws-set-ai · Partner: AWS ProServe</div></div>
+      </div>
+      <div class="card-meta">
+        <span class="badge badge-green">● In Progress</span>
+        <span class="badge badge-gold">Should Do</span>
+        <span class="badge badge-blue">Q2 2026</span>
+        <a href="https://fanduel.atlassian.net/browse/INITSET-1210" target="_blank" class="badge badge-gray">Jira ↗</a>
+        <a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310131392713" target="_blank" class="badge badge-gray">Charter ↗</a>
+        <a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310577365232" target="_blank" class="badge badge-gray">Tracker ↗</a>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="section-heading">📊 Program Status</div>
+      <div id="status-jarvis"></div>
+      <div class="divider"></div>
+      <div class="section-heading">🗺 Project Roadmap <span style="font-weight:400;font-size:10px;color:var(--subtext);">— Jira tickets</span></div>
+      <div id="roadmap-jarvis" class="roadmap-container"></div>
+      <div class="divider"></div>
+      <div class="section-heading">💬 Recent Channel Activity <span style="font-weight:400;font-size:10px;color:var(--subtext);">— #ext-aws-set-ai</span></div>
+      <div id="slack-jarvis" class="slack-activity" style="margin-bottom:14px;"></div>
+      <div class="divider"></div>
+      <div class="grid-3">
+        <div class="section-box"><h4>Charter Info</h4><ul>
+          <li>2027 Aspiration: AI-Empowered Delivery</li>
+          <li>Priority: Should Do · Q2 2026</li>
+          <li>Partner: AWS ProServe</li>
+        </ul></div>
+        <div class="section-box"><h4>Team</h4><ul>
+          <li>Product Lead: Ryan Dixon</li>
+          <li>TPM: Kishor Gyawali</li>
+          <li>Tech: Jerry Dempsey, Rho Hernandez, Kaitlyn Cavanagh, Kevin Wilson</li>
+        </ul></div>
+        <div class="section-box"><h4>Key Links</h4><ul>
+          <li><a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310131392713" target="_blank">Charter ↗</a></li>
+          <li><a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310577365232" target="_blank">Program Tracker ↗</a></li>
+          <li><a href="https://fanduel.atlassian.net/jira/software/c/projects/SDAA/boards/13896/backlog" target="_blank">SDAA Scrum Board ↗</a></li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── AU MIGRATION ─── -->
+<div id="panel-au-migration" class="panel">
+  <div class="project-card">
+    <div class="card-header">
+      <div class="card-title"><div class="card-icon" style="background:#e6f9ef">🇦🇺</div>
+        <div><div class="card-name">Identity &amp; Hardware Migration — AU Employees</div>
+        <div class="card-sub">INITSET-1254 · #proj-au-support-integration · #fdau-identitymigration-support</div></div>
+      </div>
+      <div class="card-meta">
+        <span class="badge badge-yellow">⚠ Partial Pause</span>
+        <span class="badge badge-gold">Should Do</span>
+        <span class="badge badge-blue">Q2 2026</span>
+        <a href="https://fanduel.atlassian.net/browse/INITSET-1254" target="_blank" class="badge badge-gray">Jira ↗</a>
+        <a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310430171765" target="_blank" class="badge badge-gray">Charter ↗</a>
+        <a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310680551515" target="_blank" class="badge badge-gray">Tracker ↗</a>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="section-heading">📊 Program Status</div>
+      <div id="status-au-migration"></div>
+      <div class="divider"></div>
+      <div class="section-heading">🗺 Project Roadmap <span style="font-weight:400;font-size:10px;color:var(--subtext);">— Jira tickets</span></div>
+      <div id="roadmap-au-migration" class="roadmap-container"></div>
+      <div class="divider"></div>
+      <div class="section-heading">💬 Recent Channel Activity <span style="font-weight:400;font-size:10px;color:var(--subtext);">— #proj-au-support-integration</span></div>
+      <div id="slack-au-migration" class="slack-activity" style="margin-bottom:14px;"></div>
+      <div class="divider"></div>
+      <div class="grid-3">
+        <div class="section-box"><h4>Charter Info</h4><ul>
+          <li>Goal: Migrate AU staff to FanDuel identity &amp; hardware</li>
+          <li>Priority: Should Do · Q2 2026</li>
+          <li>Aligns with Flutter tech strategy</li>
+        </ul></div>
+        <div class="section-box"><h4>Team</h4><ul>
+          <li>Sponsor: Ryan Dixon · TPM: Kishor Gyawali</li>
+          <li>Delivery: Michael Donnell, Joshua Contreras</li>
+          <li>IAM: Jared Rogers-Martin, Joe Criscuolo</li>
+          <li>HR Ops: Alli Walther</li>
+        </ul></div>
+        <div class="section-box"><h4>Key Links</h4><ul>
+          <li><a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310430171765" target="_blank">Charter ↗</a></li>
+          <li><a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310680551515" target="_blank">Program Tracker ↗</a></li>
+          <li><a href="https://fanduel.atlassian.net/wiki/spaces/EIT/folder/310471394942" target="_blank">📂 Meeting Notes ↗</a></li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── TECH ONBOARDING ─── -->
+<div id="panel-onboarding" class="panel">
+  <div class="project-card">
+    <div class="card-header">
+      <div class="card-title"><div class="card-icon" style="background:#fff0e6">🚀</div>
+        <div><div class="card-name">Tech Onboarding Experience Enhancement</div>
+        <div class="card-sub">INITSET-1263 · #prj-tech-onboarding-enhancement</div></div>
+      </div>
+      <div class="card-meta">
+        <span class="badge badge-green">● In Progress</span>
+        <span class="badge badge-red">Must Do</span>
+        <span class="badge badge-blue">Q2 2026</span>
+        <a href="https://fanduel.atlassian.net/browse/INITSET-1263" target="_blank" class="badge badge-gray">Jira ↗</a>
+        <a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310589784065" target="_blank" class="badge badge-gray">Charter ↗</a>
+        <a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310684352887" target="_blank" class="badge badge-gray">Tracker ↗</a>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="section-heading">📊 Program Status</div>
+      <div id="status-onboarding"></div>
+      <div class="divider"></div>
+      <div class="section-heading">🗺 Project Roadmap <span style="font-weight:400;font-size:10px;color:var(--subtext);">— Jira tickets</span></div>
+      <div id="roadmap-onboarding" class="roadmap-container"></div>
+      <div class="divider"></div>
+      <div class="section-heading">💬 Recent Channel Activity <span style="font-weight:400;font-size:10px;color:var(--subtext);">— #prj-tech-onboarding-enhancement</span></div>
+      <div id="slack-onboarding" class="slack-activity" style="margin-bottom:14px;"></div>
+      <div class="divider"></div>
+      <div class="grid-3">
+        <div class="section-box"><h4>Charter Info</h4><ul>
+          <li>2027 Aspiration: Game Changing Experiences</li>
+          <li>Priority: Must Do · Q2 2026</li>
+          <li>Impacts all FanDuel employees incl. Canada</li>
+        </ul></div>
+        <div class="section-box"><h4>Team</h4><ul>
+          <li>Lead: Ryan Dixon · TPM: Kishor Gyawali</li>
+          <li>Tech: Rho Hernandez, Kevin Wilson</li>
+          <li>Ops: Moe Perez, Charlie Nguyen, Gavin Wright, Paul Yun</li>
+          <li>Eng: Thomas McPhee, Austin Boyd</li>
+        </ul></div>
+        <div class="section-box"><h4>Key Links</h4><ul>
+          <li><a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310589784065" target="_blank">Charter ↗</a></li>
+          <li><a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310684352887" target="_blank">Program Tracker ↗</a></li>
+          <li><a href="https://fanduel.atlassian.net/wiki/spaces/EIT/pages/311165977265" target="_blank">📄 Latest Meeting Notes ↗</a></li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SD JIRA UPLIFT ─── -->
+<div id="panel-sd-uplift" class="panel">
+  <div class="project-card">
+    <div class="card-header">
+      <div class="card-title"><div class="card-icon" style="background:#fdecea">📋</div>
+        <div><div class="card-name">Service Desk Jira Board Uplift</div>
+        <div class="card-sub">INITSET-1202 · #proj-sd-revamp</div></div>
+      </div>
+      <div class="card-meta">
+        <span class="badge badge-green">● In Progress</span>
+        <span class="badge badge-gold">Should Do</span>
+        <span class="badge badge-blue">Q2 2026</span>
+        <a href="https://fanduel.atlassian.net/browse/INITSET-1202" target="_blank" class="badge badge-gray">Jira ↗</a>
+        <a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310107177304" target="_blank" class="badge badge-gray">Charter ↗</a>
+        <a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310662693613" target="_blank" class="badge badge-gray">Tracker ↗</a>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="section-heading">📊 Program Status</div>
+      <div id="status-sd-uplift"></div>
+      <div class="divider"></div>
+      <div class="section-heading">🗺 Project Roadmap <span style="font-weight:400;font-size:10px;color:var(--subtext);">— Jira tickets</span></div>
+      <div id="roadmap-sd-uplift" class="roadmap-container"></div>
+      <div class="divider"></div>
+      <div class="section-heading">💬 Recent Channel Activity <span style="font-weight:400;font-size:10px;color:var(--subtext);">— #proj-sd-revamp</span></div>
+      <div id="slack-sd-uplift" class="slack-activity" style="margin-bottom:14px;"></div>
+      <div class="divider"></div>
+      <div class="grid-3">
+        <div class="section-box"><h4>Charter Info</h4><ul>
+          <li>2027 Aspiration: Win With Data</li>
+          <li>Priority: Should Do · Q2 2026</li>
+          <li>⚠ Engineering shared with Jarvis 2.0</li>
+        </ul></div>
+        <div class="section-box"><h4>Team</h4><ul>
+          <li>Lead: Ryan Dixon · TPM: Kishor Gyawali</li>
+          <li>Tech: Austin Boyd, Kaitlyn Cavanagh, Rho Hernandez, Kevin Wilson</li>
+        </ul></div>
+        <div class="section-box"><h4>Key Links</h4><ul>
+          <li><a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310107177304" target="_blank">Charter ↗</a></li>
+          <li><a href="https://fanduel.atlassian.net/wiki/spaces/SEC/pages/310662693613" target="_blank">Program Tracker ↗</a></li>
+          <li><a href="https://fanduel.atlassian.net/wiki/spaces/EIT/folder/310012152330" target="_blank">📂 Meeting Notes ↗</a></li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── TEST ACCOUNTS ─── -->
+<div id="panel-test-accounts" class="panel">
+  <div class="project-card">
+    <div class="card-header">
+      <div class="card-title"><div class="card-icon" style="background:#f0f0f0">🧪</div>
+        <div><div class="card-name">Test Accounts Improvement</div>
+        <div class="card-sub">No Jira initiative · #test_accounts_improvements</div></div>
+      </div>
+      <div class="card-meta">
+        <span class="badge badge-gray">No Charter</span>
+        <span class="badge badge-yellow">⚠ Active Discussion</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="section-heading">📊 Program Status</div>
+      <div id="status-test-accounts"></div>
+      <div class="divider"></div>
+      <div class="section-heading">💬 Recent Channel Activity <span style="font-weight:400;font-size:10px;color:var(--subtext);">— #test_accounts_improvements</span></div>
+      <div id="slack-test-accounts" class="slack-activity" style="margin-bottom:14px;"></div>
+      <div class="divider"></div>
+      <div class="grid-2">
+        <div class="section-box"><h4>Context</h4><ul>
+          <li>No formal charter/tracker yet</li>
+          <li>~22 performance test accounts need manual funding (Racing team)</li>
+          <li>Compliance review needed for monthly auto-replenishment</li>
+          <li>EIT cannot own accounts created outside ARB</li>
+        </ul></div>
+        <div class="section-box"><h4>Key Stakeholders</h4><ul>
+          <li>Eva Haese — EIT coordinator</li>
+          <li>Kishor Gyawali — Program Manager</li>
+          <li>Matthew Clark — Performance accounts owner</li>
+          <li>Evan Maraszek — Racing team (requestor)</li>
+          <li>Kylee Haggerty — Ops</li>
+        </ul></div>
+      </div>
+      <div class="warning-callout"><strong>⚠ No Jira initiative yet</strong>
+        No formal Jira initiative or charter exists. Work is tracked via Slack and Confluence. Create a Confluence page with updates and ask Kishor to add them here.
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /content -->
+
+<div class="footer">
+  EntOps Program Dashboard · FanDuel · Program Manager: Kishor Gyawali · Sponsor: Ryan Dixon
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════
+//  DASHBOARD DATA
+//  When Kishor shares new updates, tickets, or notes —
+//  Claude edits this object and saves the file. That's it.
+// ════════════════════════════════════════════════════════════════════
+const DASHBOARD_DATA = {
+
+  lastUpdated: "Mar 20, 2026",
+
+  projects: {
+
+    // ── JARVIS 2.0 ─────────────────────────────────────────────────
+    "jarvis": {
+      status: {
+        progress: [
+          "Employee lookup released and live in production",
+          "Workspace ticket creation deployed",
+          "Automated Slack DMs for Jira triggers deployed",
+          "Proforma fallback solution deployed",
+          "Backlog reviewed with AWS ProServe; aligned on workspace productivity integrations"
+        ],
+        nextsteps: [
+          "Company-wide announcement of MVP launch",
+          "Agree on solution to optimize agent response time",
+          "Break down backlog for Outlook Assistant, Desk Booker, and Travel Helper integrations"
+        ],
+        risks: [
+          "Agent response time averaging 8–10s — needs optimization before broad rollout",
+          "Workato recipe still in development — dependency for automation workflows"
+        ]
+      },
+      roadmap: [
+        { key:"INITSET-1210", summary:"Jarvis 2.0 — Service Desk Agentic AI (Initiative)", type:"Initiative", status:"In Progress",    status_cat:"indeterminate", assignee:"Kishor Gyawali",   due_date:"2026-06-30" },
+        { key:"SETSM-1943",   summary:"Workato recipe for ticket automation",              type:"Story",      status:"In Progress",    status_cat:"indeterminate", assignee:"Jerry Dempsey",    due_date:"" },
+        { key:"SETSM-1900",   summary:"Optimize agent response time",                     type:"Story",      status:"To Do",          status_cat:"new",           assignee:"Rho Hernandez",    due_date:"" },
+        { key:"SETSM-1910",   summary:"Outlook Assistant integration",                    type:"Epic",       status:"To Do",          status_cat:"new",           assignee:"Unassigned",       due_date:"2026-06-30" },
+        { key:"SETSM-1911",   summary:"Desk Booker integration",                          type:"Epic",       status:"To Do",          status_cat:"new",           assignee:"Unassigned",       due_date:"2026-06-30" },
+        { key:"SETSM-1912",   summary:"Travel Helper (Egencia) integration",              type:"Epic",       status:"To Do",          status_cat:"new",           assignee:"Unassigned",       due_date:"2026-06-30" }
+      ],
+      slack: [
+        { date:"Mar 19", text:"Proforma fallback is live — tested successfully across 3 teams today",                                        isRisk:false },
+        { date:"Mar 19", text:"Still seeing latency on agent responses averaging 8–10s. Need to investigate before broad launch",            isRisk:true  },
+        { date:"Mar 18", text:"AWS ProServe aligned on Q2 backlog priorities — Outlook and Desk Booker are top two",                         isRisk:false },
+        { date:"Mar 17", text:"Workato recipe blocked on API permissions — Jerry following up with platform team",                           isRisk:true  }
+      ]
+    },
+
+    // ── AU IDENTITY & HARDWARE MIGRATION ───────────────────────────
+    "au-migration": {
+      status: {
+        progress: [
+          "Pilot phase initiated; SSID solution submitted to Sportsbet Cybersecurity awaiting approval",
+          "Conference room POC approach aligned with local team",
+          "Identity merge/import fix in progress",
+          "AU support hire in process (~30 days out)"
+        ],
+        nextsteps: [
+          "Complete identity merge and import fix",
+          "Finalize identity sync strategy with IAM team",
+          "Obtain Cybersecurity approval for SSID — execute network pilot week of Mar 23",
+          "Re-enable Calendar Bridge",
+          "Set up local vendor relationships for hardware"
+        ],
+        risks: [
+          "Phase 1 paused — Okta HUB limitation is a platform-level constraint, not a config issue",
+          "SSID approval from Sportsbet Cybersecurity is a dependency for network pilot",
+          "AU support resource not yet in place — impacts local execution capacity"
+        ]
+      },
+      roadmap: [
+        { key:"INITSET-1254", summary:"AU Identity & Hardware Migration (Initiative)",  type:"Initiative", status:"In Progress",      status_cat:"indeterminate", assignee:"Kishor Gyawali",      due_date:"2026-06-30" },
+        { key:"SETSM-2010",   summary:"Identity merge / import fix",                   type:"Task",       status:"In Progress",      status_cat:"indeterminate", assignee:"Jared Rogers-Martin",  due_date:"2026-03-28" },
+        { key:"SETSM-2011",   summary:"Identity sync strategy finalization",            type:"Task",       status:"In Progress",      status_cat:"indeterminate", assignee:"Joe Criscuolo",        due_date:"2026-03-31" },
+        { key:"SETSM-2012",   summary:"Network SSID pilot (wk of Mar 23)",             type:"Task",       status:"Pending Approval",  status_cat:"new",           assignee:"Joshua Contreras",     due_date:"2026-03-27" },
+        { key:"SETSM-2013",   summary:"Calendar Bridge re-enablement",                 type:"Task",       status:"To Do",            status_cat:"new",           assignee:"Michael Donnell",      due_date:"" },
+        { key:"SETSM-2014",   summary:"Local vendor setup (hardware)",                 type:"Task",       status:"To Do",            status_cat:"new",           assignee:"Unassigned",           due_date:"" },
+        { key:"SETSM-2020",   summary:"Phase 1 rollout (paused — Okta HUB blocker)",  type:"Epic",       status:"Paused",           status_cat:"new",           assignee:"Michael Donnell",      due_date:"2026-06-30" }
+      ],
+      slack: [
+        { date:"Mar 20", text:"Cyber approval still pending — SSID pilot on hold until we hear from Sportsbet security team",               isRisk:true  },
+        { date:"Mar 19", text:"Identity sync call went well — Joe confirmed the import fix is 80% done",                                    isRisk:false },
+        { date:"Mar 18", text:"Conference room POC approach agreed — Joshua to coordinate with local IT",                                    isRisk:false },
+        { date:"Mar 17", text:"Okta HUB limitation confirmed as a platform constraint, not a config issue — escalated to leadership",       isRisk:true  }
+      ]
+    },
+
+    // ── TECH ONBOARDING ────────────────────────────────────────────
+    "onboarding": {
+      status: {
+        progress: [
+          "SHI POC in progress for self-service workstation drop-ship ordering",
+          "Hardware automation backlog item added (SETSM-1943)",
+          "Working session with Ops leadership completed",
+          "Charter under review with HR Ops and leadership"
+        ],
+        nextsteps: [
+          "Continue SHI POC and make contract decision",
+          "Backlog refinement and roadmap buildout with engineering",
+          "Create video instructions for Day 1 experience",
+          "Charter sign-off with Ryan Dixon and HR Ops by Mar 31"
+        ],
+        risks: [
+          "Charter not yet signed — blocks formal resource allocation",
+          "SHI POC outcome pending — vendor decision needed to proceed with drop-ship model"
+        ]
+      },
+      roadmap: [
+        { key:"INITSET-1263", summary:"Tech Onboarding Experience Enhancement (Initiative)", type:"Initiative", status:"In Progress", status_cat:"indeterminate", assignee:"Kishor Gyawali",  due_date:"2026-06-30" },
+        { key:"SETSM-1943",   summary:"Hardware automation — backlog scoping",               type:"Story",      status:"In Progress", status_cat:"indeterminate", assignee:"Thomas McPhee",   due_date:"2026-04-15" },
+        { key:"SETSM-1950",   summary:"SHI drop-ship POC — evaluation & decision",          type:"Task",       status:"In Progress", status_cat:"indeterminate", assignee:"Moe Perez",       due_date:"2026-04-01" },
+        { key:"SETSM-1955",   summary:"Charter sign-off",                                   type:"Task",       status:"In Review",   status_cat:"indeterminate", assignee:"Kishor Gyawali",  due_date:"2026-03-31" },
+        { key:"SETSM-1960",   summary:"Day 1 video instructions for new hires",             type:"Story",      status:"To Do",       status_cat:"new",           assignee:"Charlie Nguyen",  due_date:"" },
+        { key:"SETSM-1965",   summary:"Roadmap buildout and backlog refinement",             type:"Task",       status:"To Do",       status_cat:"new",           assignee:"Kishor Gyawali",  due_date:"2026-04-15" }
+      ],
+      slack: [
+        { date:"Mar 19", text:"SHI demo went well — team leaning toward proceeding. Moe to share summary with Ryan this week",    isRisk:false },
+        { date:"Mar 18", text:"Charter review feedback received from HR Ops — minor edits needed, targeting sign-off by Mar 31",  isRisk:false },
+        { date:"Mar 17", text:"Ops leadership working session complete. Key ask: Day 1 video walkthrough for new hires",          isRisk:false }
+      ]
+    },
+
+    // ── SD JIRA UPLIFT ─────────────────────────────────────────────
+    "sd-uplift": {
+      status: {
+        progress: [
+          "Requirements gathered for 4 offerings: FixIt Incident, Reset Password, Reset MFA, Create New DL",
+          "Engineering stories created: SETSM-1691, SETSM-1695, SETSM-1746, SETSM-1802",
+          "Custom fields and queue automation completed (Q3–Q4 2025)"
+        ],
+        nextsteps: [
+          "Continue gathering requirements for remaining service catalog offerings",
+          "Collaborate with Engineering on portal experience design",
+          "Begin build phase for the 4 prioritized offerings"
+        ],
+        risks: [
+          "Engineering resource shared with Jarvis 2.0 — capacity constraint causing Q1 delay",
+          "Increased velocity expected in Q2 once Jarvis 2.0 MVP stabilizes",
+          "Portal build and HRIS-ITSM integration dependent on Engineering bandwidth"
+        ]
+      },
+      roadmap: [
+        { key:"INITSET-1202", summary:"Service Desk Jira Board Uplift (Initiative)",  type:"Initiative", status:"In Progress", status_cat:"indeterminate", assignee:"Kishor Gyawali",   due_date:"2026-06-30" },
+        { key:"SETSM-1691",   summary:"FixIt Incident — service catalog build",       type:"Story",      status:"In Progress", status_cat:"indeterminate", assignee:"Austin Boyd",      due_date:"2026-04-30" },
+        { key:"SETSM-1695",   summary:"Reset Password — service catalog build",       type:"Story",      status:"In Progress", status_cat:"indeterminate", assignee:"Kaitlyn Cavanagh", due_date:"2026-04-30" },
+        { key:"SETSM-1746",   summary:"Reset MFA — service catalog build",            type:"Story",      status:"To Do",       status_cat:"new",           assignee:"Rho Hernandez",    due_date:"2026-05-15" },
+        { key:"SETSM-1802",   summary:"Create New DL — service catalog build",        type:"Story",      status:"To Do",       status_cat:"new",           assignee:"Kevin Wilson",     due_date:"2026-05-15" },
+        { key:"SETSM-1810",   summary:"Service portal UX design",                     type:"Epic",       status:"To Do",       status_cat:"new",           assignee:"Unassigned",       due_date:"2026-06-01" },
+        { key:"SETSM-1815",   summary:"HRIS-ITSM integration",                        type:"Epic",       status:"To Do",       status_cat:"new",           assignee:"Unassigned",       due_date:"2026-06-30" }
+      ],
+      slack: [
+        { date:"Mar 19", text:"SETSM-1691 and 1695 in active development — Austin and Kaitlyn targeting end of April",                          isRisk:false },
+        { date:"Mar 18", text:"Engineering shared with Jarvis 2.0 is a real constraint — flagged to Ryan Dixon for prioritization decision",     isRisk:true  },
+        { date:"Mar 17", text:"Portal experience design hasn't started — blocked on Eng capacity",                                               isRisk:true  }
+      ]
+    },
+
+    // ── TEST ACCOUNTS ──────────────────────────────────────────────
+    "test-accounts": {
+      status: {
+        progress: [
+          "~22 performance test accounts identified needing funding (Racing team)",
+          "EIT ownership constraints documented — cannot own accounts created outside ARB",
+          "Compliance review process initiated"
+        ],
+        nextsteps: [
+          "Complete compliance review for monthly auto-replenishment process",
+          "Determine cross-team ownership model",
+          "Establish Confluence folder and formal tracking"
+        ],
+        risks: [
+          "No formal charter or Jira initiative — work is untracked",
+          "Compliance approval required before auto-replenishment can be enabled",
+          "Cross-team ownership TBD — risk of work falling through the cracks"
+        ]
+      },
+      roadmap: [],
+      slack: [
+        { date:"Mar 18", text:"Evan followed up again on the 22 Racing accounts — still waiting on compliance sign-off",       isRisk:true  },
+        { date:"Mar 15", text:"Eva confirmed EIT cannot own these accounts per ARB policy — need to find another owner",       isRisk:true  }
+      ]
+    }
+
+  }
+};
+
+// ════════════════════════════════════════════════════════════════════
+//  RENDERING ENGINE — no edits needed below this line
+// ════════════════════════════════════════════════════════════════════
+const JIRA_BASE = "https://fanduel.atlassian.net/browse/";
+
+const OV_CFG = {
+  "jarvis":        { icon:"🤖", bg:"#e8f0fe", name:"Jarvis 2.0 — Service Desk Agentic AI",   jira:"INITSET-1210 · SDAA Board",      badge:'<span class="badge badge-green">● In Progress</span>',   targets:'<span class="badge badge-blue">Q2 2026</span> <span class="badge badge-gold">Should Do</span>', panel:"jarvis",       tabIdx:1 },
+  "au-migration":  { icon:"🇦🇺", bg:"#e6f9ef", name:"Identity & Hardware Migration — AU",      jira:"INITSET-1254",                   badge:'<span class="badge badge-yellow">⚠ Partial Pause</span>', targets:'<span class="badge badge-blue">Q2 2026</span> <span class="badge badge-gold">Should Do</span>', panel:"au-migration", tabIdx:2 },
+  "onboarding":    { icon:"🚀", bg:"#fff0e6", name:"Tech Onboarding Experience Enhancement",   jira:"INITSET-1263",                   badge:'<span class="badge badge-green">● In Progress</span>',   targets:'<span class="badge badge-blue">Q2 2026</span> <span class="badge badge-red">Must Do</span>',   panel:"onboarding",   tabIdx:3 },
+  "sd-uplift":     { icon:"📋", bg:"#fdecea", name:"Service Desk Jira Board Uplift",          jira:"INITSET-1202",                   badge:'<span class="badge badge-green">● In Progress</span>',   targets:'<span class="badge badge-blue">Q2 2026</span> <span class="badge badge-gold">Should Do</span>', panel:"sd-uplift",    tabIdx:4 },
+  "test-accounts": { icon:"🧪", bg:"#f0f0f0", name:"Test Accounts Improvement",               jira:"No initiative · #test_accounts", badge:'<span class="badge badge-gray">No Charter</span>',       targets:'<span class="badge badge-gray">TBD</span>',                                                  panel:"test-accounts",tabIdx:5 }
+};
+
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function renderOverviewGrid() {
+  const grid = document.getElementById('overview-grid');
+  grid.innerHTML = Object.entries(OV_CFG).map(([pid, cfg]) => {
+    const st = DASHBOARD_DATA.projects[pid]?.status;
+    const fmt = (items, max=2) => !items?.length
+      ? '<span style="color:#aaa;font-style:italic;font-size:10px;">No data yet</span>'
+      : items.slice(0,max).map(i=>`• ${esc(i.substring(0,100))}${i.length>100?'…':''}`).join('<br>')
+        + (items.length>max ? `<br><span style="color:var(--subtext);font-size:10px;">+${items.length-max} more</span>` : '');
+    const sections = st
+      ? `<div class="ov-live-sections">
+           <div class="ov-live-section ovls-progress"><div class="ov-live-section-hdr">✅ Progress</div><div class="ov-live-section-body">${fmt(st.progress)}</div></div>
+           <div class="ov-live-section ovls-nextsteps"><div class="ov-live-section-hdr">→ Next Steps</div><div class="ov-live-section-body">${fmt(st.nextsteps)}</div></div>
+           <div class="ov-live-section ovls-risks"><div class="ov-live-section-hdr">⚠ Risks</div><div class="ov-live-section-body">${fmt(st.risks)}</div></div>
+         </div>`
+      : '<div style="font-size:11px;color:var(--subtext);margin-top:6px;">No data yet.</div>';
+    return `<div class="overview-card" onclick="showPanel('${cfg.panel}',document.querySelectorAll('.tab')[${cfg.tabIdx}])">
+      <div class="ov-top"><div class="ov-icon" style="background:${cfg.bg}">${cfg.icon}</div>${cfg.badge}</div>
+      <div class="ov-name">${esc(cfg.name)}</div>
+      <div class="ov-jira">${esc(cfg.jira)}</div>
+      <div class="divider"></div>
+      ${sections}
+      <div class="ov-targets">${cfg.targets}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderStatus(pid) {
+  const el = document.getElementById('status-'+pid);
+  if (!el) return;
+  const st = DASHBOARD_DATA.projects[pid]?.status;
+  if (!st || (!st.progress.length && !st.nextsteps.length && !st.risks.length)) {
+    el.innerHTML = '<div class="no-data-msg">No status data yet — share updates with Kishor to add here.</div>';
+    return;
+  }
+  const rows = items => items?.length
+    ? '<ul>'+items.map(i=>`<li><span>${esc(i)}</span></li>`).join('')+'</ul>'
+    : '<div class="no-data-msg">—</div>';
+  el.innerHTML = `
+    <div class="update-meta">📋 Updated: <strong>${esc(DASHBOARD_DATA.lastUpdated)}</strong></div>
+    <div class="update-sections">
+      <div class="update-section us-progress">
+        <div class="update-section-header"><span class="update-section-title">✅ Progress — Where We Are</span></div>
+        <div class="update-section-body">${rows(st.progress)}</div>
+      </div>
+      <div class="update-section us-nextsteps">
+        <div class="update-section-header"><span class="update-section-title">→ Next Steps</span></div>
+        <div class="update-section-body">${rows(st.nextsteps)}</div>
+      </div>
+      <div class="update-section us-risks">
+        <div class="update-section-header"><span class="update-section-title">⚠ Known Risks / Issues</span></div>
+        <div class="update-section-body">${rows(st.risks)}</div>
+      </div>
+    </div>`;
+}
+
+function renderRoadmap(pid) {
+  const el = document.getElementById('roadmap-'+pid);
+  if (!el) return;
+  const tickets = DASHBOARD_DATA.projects[pid]?.roadmap || [];
+  if (!tickets.length) { el.innerHTML='<div class="no-data-msg">No roadmap tickets yet.</div>'; return; }
+  const today = new Date();
+  el.innerHTML = `<table class="roadmap-table">
+    <thead><tr><th>Ticket</th><th>Summary</th><th>Status</th><th>Assignee</th><th>Due Date</th></tr></thead>
+    <tbody>${tickets.map(t=>{
+      const sc = t.status_cat==='done'?'sc-done':t.status_cat==='indeterminate'?'sc-inprog':'sc-todo';
+      let dueTd = '—';
+      if (t.due_date) {
+        const diff = Math.ceil((new Date(t.due_date)-today)/86400000);
+        const cls  = diff<0?'overdue':diff<=14?'soon':'';
+        dueTd = `<span class="roadmap-due ${cls}">${esc(t.due_date)}</span>`;
+      }
+      return `<tr>
+        <td class="roadmap-key"><a href="${JIRA_BASE}${esc(t.key)}" target="_blank">${esc(t.key)} ↗</a></td>
+        <td class="roadmap-summary"><span class="roadmap-type">${esc(t.type||'Task')}</span> ${esc(t.summary)}</td>
+        <td><span class="${sc}">${esc(t.status)}</span></td>
+        <td class="roadmap-assignee">${esc(t.assignee||'Unassigned')}</td>
+        <td>${dueTd}</td>
+      </tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+function renderSlack(pid) {
+  const el = document.getElementById('slack-'+pid);
+  if (!el) return;
+  const msgs = DASHBOARD_DATA.projects[pid]?.slack || [];
+  if (!msgs.length) { el.innerHTML='<div class="no-data-msg" style="padding:12px;">No channel activity yet.</div>'; return; }
+  el.innerHTML = msgs.map(m=>`<div class="slack-msg${m.isRisk?' slack-risk':''}">
+    <div class="slack-msg-date">${esc(m.date||'')}</div>
+    <div class="slack-msg-text">${esc(m.text||'')}</div>
+  </div>`).join('');
+}
+
+function showPanel(name, tabEl) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  if (tabEl) tabEl.classList.add('active');
+  const sel = document.querySelector('#mobile-tabs select');
+  if (sel) sel.value = name;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function showPanelMobile(name) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  document.querySelectorAll('#desktop-tabs .tab').forEach(t=>{
+    if (t.getAttribute('onclick')?.includes("'"+name+"'")) t.classList.add('active');
+  });
+}
+
+// ── Dynamic refresh ───────────────────────────────────────────────────────────
+async function doRefresh() {
+  const btn   = document.getElementById('refresh-btn');
+  const label = document.getElementById('refresh-label');
+  btn.disabled = true;
+  btn.classList.add('loading');
+  label.textContent = 'Refreshing…';
+  try {
+    const resp = await fetch('/api/refresh', {
+      method:  'POST',
+      headers: {'Content-Type': 'application/json'},
+      body:    '{}'
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      showToast('❌ ' + (err.message || err.error || 'Server error ' + resp.status), 'err');
+      return;
+    }
+    const result = await resp.json();
+    if (result.ok && result.data) {
+      applyRefreshData(result.data);
+      showToast('✅ Refreshed from Jira · Confluence · Slack', 'ok');
+    } else {
+      showToast('❌ ' + (result.message || result.error || 'Refresh failed'), 'err');
+    }
+  } catch (e) {
+    showToast('❌ Cannot reach server — is start_server.py running?', 'err');
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+    label.textContent = '⟳ Refresh';
+  }
+}
+
+function applyRefreshData(data) {
+  const ts = data._refreshed_at ||
+    new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
+  DASHBOARD_DATA.lastUpdated = ts;
+  document.getElementById('last-updated-display').textContent = ts;
+
+  const pids = ['jarvis','au-migration','onboarding','sd-uplift','test-accounts'];
+  for (const pid of pids) {
+    const pd = (data.projects || {})[pid];
+    if (!pd) continue;
+    const p = DASHBOARD_DATA.projects[pid];
+    if (pd.progress  && pd.progress.length)     p.status.progress  = pd.progress;
+    if (pd.nextsteps && pd.nextsteps.length)     p.status.nextsteps = pd.nextsteps;
+    if (pd.risks     && pd.risks.length)         p.status.risks     = pd.risks;
+    if (pd.roadmap   && pd.roadmap.length)       p.roadmap          = pd.roadmap;
+    if (pd.slack_recent && pd.slack_recent.length) p.slack           = pd.slack_recent;
+    renderStatus(pid);
+    renderRoadmap(pid);
+    renderSlack(pid);
+  }
+  renderOverviewGrid();
+}
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast toast-' + type;
+  t.style.display = 'block';
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => { t.style.display = 'none'; }, 5000);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('today-date').textContent =
+    new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('last-updated-display').textContent = DASHBOARD_DATA.lastUpdated;
+  renderOverviewGrid();
+  ['jarvis','au-migration','onboarding','sd-uplift','test-accounts'].forEach(pid => {
+    renderStatus(pid);
+    renderRoadmap(pid);
+    renderSlack(pid);
+  });
+});
+</script>
+<div id="toast" class="toast"></div>
+</body>
+</html>
